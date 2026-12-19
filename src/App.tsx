@@ -1,17 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import {
-  CalendarDays,
-  ChartNoAxesColumn,
-  Check,
-  CloudOff,
-  HardDrive,
-  ListChecks,
-  Settings as Gear,
-  Undo2,
-  X,
-} from 'lucide-react'
-import { dayKey, newTask } from './domain/day'
-import type { PlannerData, Task } from './domain/types'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Check, Undo2, X } from 'lucide-react'
+import { Sidebar, type Tab } from './components/Sidebar'
+import { useTimerTitle } from './components/Focus'
+import { useFocusTimer } from './domain/focus'
+import { dayKey, newTask, offsetDate } from './domain/day'
+import type { Category, PlannerData, Task } from './domain/types'
 import { ConflictError, type PlannerStore } from './storage'
 import Planner from './components/Planner'
 import Tasks from './components/Tasks'
@@ -21,8 +14,6 @@ import { Modal } from './components/shared'
 import { PlanPreview } from './components/PlanPreview'
 import { Settings } from './components/Settings'
 
-const tabs = { Planner: CalendarDays, Tasks: ListChecks, Insights: ChartNoAxesColumn }
-type Tab = keyof typeof tabs
 type Popup = 'auto' | 'settings' | 'samples' | { task: Task; creating: boolean }
 type Notice = { text: string; undo?: PlannerData; error?: boolean }
 
@@ -35,6 +26,10 @@ export default function App({
   initial: PlannerData
   revision: number
 }) {
+  const timer = useFocusTimer()
+  useTimerTitle(timer)
+  const [collapsed, setCollapsed] = useState(false)
+  const [category, setCategory] = useState<Category | ''>('')
   const [data, setData] = useState(initial)
   const [date, setDate] = useState(() => dayKey())
   const [tab, setTab] = useState<Tab>('Planner')
@@ -44,11 +39,47 @@ export default function App({
   const [conflict, setConflict] = useState(false)
   const saving = useRef(false)
   const rev = useRef(revision)
-  const day = data.tasks.filter(t => t.date === date)
+  const day = useMemo(() => data.tasks.filter(t => t.date === date), [data.tasks, date])
   const close = () => setPopup(null)
   const create = (start?: number) => setPopup({ task: newTask(date, start), creating: true })
   const edit = (task: Task) => setPopup({ task, creating: false })
   const settings = () => setPopup('settings')
+  function switchTab(tab: Tab) {
+    setCategory('')
+    setTab(tab)
+    window.scrollTo({ top: 0 })
+  }
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        e.metaKey ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.repeat ||
+        e.defaultPrevented ||
+        document.querySelector('dialog[open]')
+      )
+        return
+      if (e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable]'))
+        return
+      const key = e.key.toLowerCase()
+      if (key === 'n') setPopup({ task: newTask(date), creating: true })
+      else if (key === 't') {
+        setDate(dayKey())
+        switchTab('Planner')
+      } else if (['1', '2', '3'].includes(key))
+        switchTab((['Planner', 'Tasks', 'Insights'] as const)[Number(key) - 1])
+      else if (tab === 'Planner' && key === 'a') setPopup('auto')
+      else if (tab === 'Planner' && ['arrowleft', 'arrowright'].includes(key)) {
+        const next = offsetDate(date, key === 'arrowleft' ? -1 : 1)
+        if (next >= '1900-01-01' && next <= '2100-12-31') setDate(next)
+      } else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [tab, date])
+
   const plan = (d: string) => {
     setDate(d)
     setTab('Planner')
@@ -92,69 +123,58 @@ export default function App({
   }
   return (
     <>
-      <header className="site-head">
-        <div className="shell head-inner">
-          <button className="brand row" onClick={() => plan(dayKey())}>
-            <img width="34" height="34" src="./mark.svg" alt="" />
-            Dayform
-          </button>
-          <nav className="row" aria-label="Main">
-            {(Object.keys(tabs) as Tab[]).map(key => {
-              const Icon = tabs[key]
-              return (
-                <button
-                  className="row"
-                  key={key}
-                  aria-current={tab === key ? 'page' : undefined}
-                  onClick={() => setTab(key)}
-                >
-                  <Icon size={17} />
-                  {key}
-                </button>
-              )
-            })}
-          </nav>
-          <div className="site-tools row">
-            <span className="saved row" title="Data is only stored in this browser">
-              {conflict ? <CloudOff size={15} /> : <HardDrive size={15} />}
-              {conflict ? 'Reload needed' : busy ? 'Saving…' : 'Saved locally'}
-            </span>
-            <button
-              title="Settings & exports"
-              aria-label="Settings"
-              className="icon-btn"
-              onClick={settings}
-            >
-              <Gear size={20} />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="shell main">
-        {tab === 'Planner' && (
-          <Planner
-            tasks={day}
-            date={date}
-            hours={data.hours}
-            go={setDate}
-            create={create}
-            edit={edit}
-            toggle={toggle}
-            move={move}
-            auto={() => setPopup('auto')}
-            settings={settings}
-            sample={data.sample}
-            clear={() => setPopup('samples')}
-          />
-        )}
-        {tab === 'Tasks' && (
-          <Tasks tasks={data.tasks} create={() => create()} toggle={toggle} edit={edit} plan={plan} />
-        )}
-        {tab === 'Insights' && (
-          <Insights tasks={data.tasks} date={date} onDate={setDate} onPlan={plan} />
-        )}
-      </main>
+      <div className={'workspace' + (collapsed ? ' is-collapsed' : '')}>
+        <Sidebar
+          tab={tab}
+          switchTab={switchTab}
+          date={date}
+          tasks={data.tasks}
+          pick={plan}
+          settings={settings}
+          busy={busy}
+          conflict={conflict}
+          collapsed={collapsed}
+          collapse={() => setCollapsed(c => !c)}
+          category={category}
+          filter={c => {
+            switchTab('Tasks')
+            setCategory(c)
+          }}
+        />
+        <main className="shell main">
+          {tab === 'Planner' && (
+            <Planner
+              timer={timer}
+              tasks={day}
+              date={date}
+              hours={data.hours}
+              go={setDate}
+              create={create}
+              edit={edit}
+              toggle={toggle}
+              move={move}
+              auto={() => setPopup('auto')}
+              settings={settings}
+              sample={data.sample}
+              clear={() => setPopup('samples')}
+            />
+          )}
+          {tab === 'Tasks' && (
+            <Tasks
+              category={category}
+              setCategory={setCategory}
+              tasks={data.tasks}
+              create={() => create()}
+              toggle={toggle}
+              edit={edit}
+              plan={plan}
+            />
+          )}
+          {tab === 'Insights' && (
+            <Insights tasks={data.tasks} date={date} onDate={setDate} onPlan={plan} />
+          )}
+        </main>
+      </div>
 
       {popup && typeof popup === 'object' && (
         <Editor

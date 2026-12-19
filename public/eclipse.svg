@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 780 368" fill="none">
+  <defs>
+    <radialGradient id="sky" cx=".8" cy=".82" r=".8">
+      <stop stop-color="#82451a"/><stop offset=".46" stop-color="#462617"/><stop offset=".75" stop-color="#281e1a"/><stop offset="1" stop-color="#1d1d21"/>
+    </radialGradient>
+    <radialGradient id="corona">
+      <stop offset=".36" stop-color="#ffd475"/><stop offset=".506" stop-color="#ffb32c"/>
+      <stop offset=".554" stop-color="#ff7915" stop-opacity=".95"/><stop offset=".618" stop-color="#ff6e0b" stop-opacity=".55"/>
+      <stop offset=".69" stop-color="#fe7715" stop-opacity=".22"/><stop offset=".84" stop-color="#e76116" stop-opacity=".06"/><stop offset="1" stop-color="#f7780a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="planet" cx=".62" cy=".61" r=".64">
+      <stop offset=".15" stop-color="#09090b"/><stop offset=".7" stop-color="#110f10"/><stop offset=".81" stop-color="#150f0d"/>
+      <stop offset=".92" stop-color="#362014"/><stop offset=".985" stop-color="#643111"/><stop offset="1" stop-color="#ee8e28"/>
+    </radialGradient>
+    <linearGradient id="rim" x2=".65" y2=".8">
+      <stop stop-color="#fcdb76"/><stop offset=".31" stop-color="#ffffd7"/><stop offset=".55" stop-color="#ffb000"/>
+      <stop offset=".75" stop-color="#c75200"/><stop offset="1" stop-color="#f06d02" stop-opacity=".18"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#ffffe6"/><stop offset=".12" stop-color="#ffde72"/><stop offset=".32" stop-color="#ffa211" stop-opacity=".46"/>
+      <stop offset=".68" stop-color="#ef6c00" stop-opacity=".183"/><stop offset="1" stop-color="#ef6c00" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="curtain">
+      <stop stop-color="#1c1d20"/><stop offset=".28" stop-color="#1c1c1e" stop-opacity=".94"/><stop offset=".62" stop-color="#191716" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="dust" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" stitchTiles="stitch" seed="13"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <filter id="haze" x="-30%" y="-30%" width="160%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="5" seed="9" result="texture"/>
+      <feDisplacementMap in="SourceGraphic" in2="texture" scale="49" xChannelSelector="R" yChannelSelector="B"/>
+    </filter>
+    <filter id="edge" x="-20%" width="140%" y="-20%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+    <pattern id="stars" width="231" height="211" patternUnits="userSpaceOnUse">
+      <path stroke="#ffeac2" stroke-width="1.6" stroke-linecap="round" d="M10 30h.1M49 14h.1M86 118h.1M132 80h.1M220 162h.1M123 153h.1M29 172h.1M84 74h.1"/>
+      <path stroke="#ffd18c" stroke-width=".9" stroke-linecap="round" d="M111 35h.1M73 82h.1M46 109h.1M181 139h.1M135 35h.1M41 132h.1M89 192h.1M77 159h.1M5 190h.1M193 141h.1M70 34h.1M63 37h.1M30 170h.1M78 64h.1M36 8h.1M205 12h.1"/>
+      <circle cx="180" cy="58" r="1.6" fill="#fff5dc"/>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h780v368H0z"/>
+  <path fill="url(#stars)" d="M0 0h780v368H0z" opacity=".66"/>
+  <circle cx="642" cy="290" r="355" fill="url(#corona)" filter="url(#haze)"/>
+  <circle cx="642" cy="290" r="337" fill="url(#corona)"/>
+  <circle cx="642" cy="290" r="188" stroke="#ffdb55" stroke-width="9" filter="url(#edge)"/>
+  <circle cx="642" cy="290" r="187" fill="url(#planet)" stroke="url(#rim)" stroke-width="4.5"/>
+  <g style="mix-blend-mode:screen">
+    <circle cx="513" cy="155" r="146" fill="url(#halo)" opacity=".72"/>
+    <ellipse cx="513" cy="155" rx="145" ry="5" fill="url(#halo)" opacity=".52" transform="rotate(-6 513 155)"/>
+    <ellipse cx="513" cy="155" rx="12" ry="80" fill="url(#halo)" transform="rotate(42 513 155)"/>
+    <circle cx="513" cy="155" r="34" fill="url(#halo)"/>
+    <circle cx="513" cy="155" r="7.5" fill="#fffbd8"/>
+  </g>
+  <path d="M0 0h780v368H0z" filter="url(#dust)" opacity=".255" style="mix-blend-mode:overlay"/>
+  <path fill="url(#curtain)" d="M0 0h780v368H0z"/>
+</svg>

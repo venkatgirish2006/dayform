@@ -1,5 +1,6 @@
 import {
   ArrowUpRight,
+  CalendarRange,
   CalendarDays,
   ChartNoAxesColumn,
   ChevronLeft,
@@ -46,29 +47,29 @@ const lastDay = '2100-12-31'
 
 function WeekSummary({ report }: { report: Report }) {
   return (
-    <dl className="ins-summary ins-card">
+    <dl className="ins-summary">
       <div>
         <dt>
-          <CircleCheck size={18} /> Completed
+          <CircleCheck size={16} /> Completed
         </dt>
         <dd>
-          {report.done} <span>of {taskCount(report.count)}</span>
+          <strong>{report.done}</strong> <span>of {taskCount(report.count)}</span>
         </dd>
       </div>
       <div>
         <dt>
-          <CalendarDays size={18} /> Scheduled
+          <CalendarDays size={16} /> Scheduled
         </dt>
         <dd>
-          {duration(report.scheduledMinutes)} <span>{taskCount(report.scheduled)}</span>
+          <strong>{duration(report.scheduledMinutes)}</strong> <span>{taskCount(report.scheduled)}</span>
         </dd>
       </div>
       <div>
         <dt>
-          <Inbox size={18} /> In queue
+          <Inbox size={16} /> In queue
         </dt>
         <dd>
-          {duration(report.queuedMinutes)} <span>{taskCount(report.queued)}</span>
+          <strong>{duration(report.queuedMinutes)}</strong> <span>{taskCount(report.queued)}</span>
         </dd>
       </div>
     </dl>
@@ -93,7 +94,7 @@ function Activity({ report, date, onDate, onPlan }: Omit<Props, 'tasks'> & { rep
           </span>
         </div>
       </div>
-      <p className="ins-subtitle">Estimated time for all tasks, including the queue.</p>
+      <p className="ins-subtitle">Estimated time across scheduled and queued tasks.</p>
       <div className="ins-plot" role="group" aria-label="Select a day for details">
         <div className="ins-axis" aria-hidden="true">
           {scale.map(value => (
@@ -118,15 +119,24 @@ function Activity({ report, date, onDate, onPlan }: Omit<Props, 'tasks'> & { rep
               disabled={day.date < firstDay || day.date > lastDay}
               aria-pressed={day.date === date}
               aria-label={description}
-              title={description}
+              onKeyDown={event => {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+                const adjacent =
+                  event.key === 'ArrowLeft'
+                    ? event.currentTarget.previousElementSibling
+                    : event.currentTarget.nextElementSibling
+                if (adjacent instanceof HTMLButtonElement && !adjacent.disabled) {
+                  event.preventDefault()
+                  adjacent.focus()
+                  adjacent.click()
+                }
+              }}
               onClick={() => onDate(day.date)}
             >
               <span className="ins-column" aria-hidden="true">
                 {day.minutes > 0 && (
-                  <span
-                    className="ins-bar ins-open"
-                    style={{ height: (day.minutes / scale[0]!) * 100 + '%' }}
-                  >
+                  <span className="ins-bar" style={{ height: (day.minutes / scale[0]!) * 100 + '%' }}>
+                    <span className="ins-height">{duration(day.minutes)}</span>
                     <span
                       className="ins-done"
                       style={{ height: (day.doneMinutes / day.minutes) * 100 + '%' }}
@@ -170,11 +180,13 @@ function Breakdown({ report }: { report: Report }) {
   return (
     <section className="ins-breakdown ins-card" aria-labelledby="ins-category">
       <h2 id="ins-category">Time by category</h2>
-      <p className="ins-subtitle">Estimates for the whole week.</p>
+      <p className="ins-subtitle">Share of the weekly estimate.</p>
       <div className="ins-ring">
         <svg viewBox="0 0 100 100" aria-hidden="true">
           {report.breakdown.map(({ category, share }, i) => {
             const start = report.breakdown.slice(0, i).reduce((sum, c) => sum + c.share, 0)
+            // Separate adjacent arcs, without deleting tiny categories.
+            const gap = share === 1 ? 0 : Math.min(0.65, share * 25)
             return (
               share > 0 && (
                 <circle
@@ -186,8 +198,8 @@ function Breakdown({ report }: { report: Report }) {
                   pathLength="100"
                   stroke="currentColor"
                   fill="none"
-                  strokeWidth="12"
-                  strokeDasharray={share * 100 + ' 100'}
+                  strokeWidth="8"
+                  strokeDasharray={share * 100 - gap + ' 100'}
                   strokeDashoffset={-start * 100}
                 />
               )
@@ -238,7 +250,9 @@ export default function Insights({ tasks, date, onDate, onPlan }: Props) {
             >
               <ChevronLeft size={18} />
             </button>
-            <span aria-live="polite">{rangeLabel(start, end)}</span>
+            <span aria-live="polite">
+              <CalendarRange size={15} /> {rangeLabel(start, end)}
+            </span>
             <button
               aria-label="Next week"
               disabled={end >= lastDay}
@@ -250,15 +264,15 @@ export default function Insights({ tasks, date, onDate, onPlan }: Props) {
         </div>
       </header>
       {report.count ? (
-        <>
+        <div className="ins-body">
           <WeekSummary report={report} />
           <div className="ins-grid">
             <Activity report={report} date={date} onDate={onDate} onPlan={onPlan} />
             <Breakdown report={report} />
           </div>
-        </>
+        </div>
       ) : (
-        <section className="ins-empty ins-card">
+        <section className="ins-empty">
           <div>
             <ChartNoAxesColumn size={32} />
           </div>

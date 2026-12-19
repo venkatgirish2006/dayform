@@ -2,8 +2,8 @@
   "name": "Dayform · Daily planner",
   "short_name": "Dayform",
   "description": "Plan your time, even offline.",
-  "theme_color": "#f7f8f5",
-  "background_color": "#f7f8f5",
+  "theme_color": "#111215",
+  "background_color": "#111215",
   "display": "standalone",
   "start_url": "./",
   "icons": [

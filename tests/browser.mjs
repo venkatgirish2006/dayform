@@ -50,7 +50,9 @@ async function smoke(browser, url, width, height) {
       await dialog.getByRole('button', { name: 'Add task', exact: true }).click()
       await dialog.waitFor({ state: 'hidden' })
 
-      const queued = page.getByRole('complementary').getByText(task, { exact: true })
+      const queued = page
+        .getByRole('complementary', { name: 'Day tools' })
+        .getByText(task, { exact: true })
       const scheduled = page
         .getByRole('region', { name: 'Daily schedule' })
         .getByText(task, { exact: true })
@@ -93,6 +95,7 @@ async function smoke(browser, url, width, height) {
     await page.getByRole('heading', { name: 'Schedule', exact: true }).waitFor()
 
     if (desktop) {
+      await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
       await context.setOffline(true)
       const offline = await page.reload()
       assert.ok(offline?.fromServiceWorker(), 'Offline navigation must use the service worker')
@@ -103,6 +106,75 @@ async function smoke(browser, url, width, height) {
     console.log(
       `Passed at ${width}×${height}${desktop ? ' including persistence and offline reload' : ''}`,
     )
+  } finally {
+    await context.close()
+  }
+}
+
+async function checkPlannerTools(browser, url) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'UTC' })
+  const page = await context.newPage()
+  page.setDefaultTimeout(15_000)
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  const button = name => page.getByRole('button', { name, exact: true })
+  const timer = page.getByRole('timer', { name: 'Time remaining' })
+  const date = page.getByLabel('Jump to date')
+
+  try {
+    // A controlled leap week tests month boundaries without real-time sleeps.
+    await page.clock.install({ time: new Date('2028-02-28T10:00:00Z') })
+    await page.goto(url)
+    await button('Set focus duration').click()
+    await button('5m').click()
+    await button('Set duration').click()
+    await button('Start focus').click()
+    await page.keyboard.press('3')
+    await page.getByRole('heading', { name: 'Insights', exact: true }).waitFor()
+    await page.clock.fastForward(65_000)
+    await page.keyboard.press('1')
+    await button('Pause').click()
+    await button('Resume').waitFor()
+    const paused = await timer.innerText()
+    assert.match(paused, /^03:\d{2}$/, 'Focus must keep counting on the Insights tab')
+    await page.reload()
+    await button('Resume').waitFor()
+    await page.clock.fastForward(10_000)
+    assert.equal(await timer.innerText(), paused)
+    await button('Reset timer').click()
+    await button('Start focus').waitFor()
+    assert.equal(await timer.innerText(), '05:00')
+
+    await button('Next month').click()
+    await button('Wednesday, March 1').click()
+    assert.equal(await date.inputValue(), '2028-03-01')
+    await page.keyboard.press('ArrowLeft')
+    assert.equal(await date.inputValue(), '2028-02-29')
+    await page.keyboard.press('t')
+    assert.equal(await date.inputValue(), '2028-02-28')
+    for (const [shortcut, name] of [
+      ['n', 'New task'],
+      ['a', 'Auto-plan'],
+    ]) {
+      await page.keyboard.press(shortcut)
+      const dialog = page.getByRole('dialog', { name })
+      await dialog.waitFor()
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'hidden' })
+    }
+
+    await page.keyboard.press('2')
+    await page.getByRole('heading', { name: 'Tasks', exact: true }).waitFor()
+    await button('Health').click()
+    const category = page.getByLabel('Filter by category')
+    assert.equal(await category.inputValue(), 'Health')
+    await page.getByText('Morning walk', { exact: true }).waitFor()
+    assert.equal(await page.getByText('Team stand-up', { exact: true }).count(), 0)
+    await category.selectOption('Work')
+    await page.getByText('Team stand-up', { exact: true }).waitFor()
+    assert.equal(await button('Work').getAttribute('aria-pressed'), 'true')
+    assert.deepEqual(errors, [], 'Unexpected planner errors')
+    console.log('Passed focus timer, keyboard shortcuts, calendar navigation and category filters')
   } finally {
     await context.close()
   }
@@ -193,6 +265,7 @@ try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
   await smoke(browser, url, 1440, 900)
   await smoke(browser, url, 390, 844)
+  await checkPlannerTools(browser, url)
   await checkDataRecovery(browser, url)
 } finally {
   await browser?.close()

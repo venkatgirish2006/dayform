@@ -107,13 +107,15 @@ export function Summary({ tasks }: { tasks: Task[] }) {
   const pct = tasks.length ? Math.round((count * 100) / tasks.length) : 0
   return (
     <section className="summary" aria-label="Daily progress">
-      <h2>Daily progress</h2>
-      <div className="summary-count">
-        <b>{count}</b> of <b>{tasks.length}</b> tasks done
+      <div className="row spread">
+        <h2>Daily progress</h2>
+        <b>{pct}%</b>
       </div>
-      <div className="row meter">
-        <progress value={pct} max="100" aria-label="Task completion" />
-        <strong>{pct}%</strong>
+      <div className="meter" role="progressbar" aria-label="Task completion" aria-valuenow={pct}>
+        <div style={{ width: pct + '%' }} />
+      </div>
+      <div className="summary-count">
+        {count} of {tasks.length} tasks completed
       </div>
     </section>
   )

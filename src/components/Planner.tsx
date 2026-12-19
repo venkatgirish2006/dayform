@@ -9,7 +9,6 @@ import {
   Flag,
   GripVertical,
   Inbox,
-  ListTodo,
   Plus,
   SlidersHorizontal,
   Sparkles,
@@ -26,9 +25,11 @@ import {
 } from '../domain/day'
 import { makeTimeline } from '../domain/timeline'
 import type { Hours, Task } from '../domain/types'
+import { Focus, type TimerControl } from './Focus'
 import { CheckTask, Lock, Summary, TaskIcon } from './shared'
 
 interface Props {
+  timer: TimerControl
   date: string
   hours: Hours
   tasks: Task[]
@@ -43,45 +44,43 @@ interface Props {
   clear: () => void
 }
 
-export function DateBar({ date, go, create }: Pick<Props, 'date' | 'go' | 'create'>) {
+function DateBar({ date, go, create, auto }: Props) {
   const calendar = useRef<HTMLInputElement>(null)
-  const today = date === dayKey()
+  const day = dayDate(date)
+  function showCalendar() {
+    const input = calendar.current
+    if (!input) return
+    if (input.showPicker) input.showPicker()
+    else {
+      input.focus()
+      input.click()
+    }
+  }
   return (
     <div className="page-head row spread">
       <div className="date-nav row">
         <div className="date-picker">
           <h1>
             <button
-              onClick={() => {
-                const input = calendar.current
-                if (!input) return
-                if (typeof input.showPicker === 'function') input.showPicker()
-                else {
-                  input.focus()
-                  input.click()
-                }
-              }}
+              className="row"
+              onClick={showCalendar}
               aria-label={'Choose date, ' + dayLabel(date, true)}
             >
               <span className="long-date">{dayLabel(date, true)}</span>
               <span className="short-date">
-                {dayDate(date).toLocaleDateString('en-US', {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                })}
+                {day.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
               </span>
-              <ChevronDown size={18} />
+              <ChevronDown size={16} />
             </button>
           </h1>
           <input
-            tabIndex={-1}
             ref={calendar}
-            type="date"
             aria-label="Jump to date"
-            value={date}
+            type="date"
             min="1900-01-01"
             max="2100-12-31"
+            tabIndex={-1}
+            value={date}
             onChange={e => {
               if (e.target.value && e.target.validity.valid) go(e.target.value)
             }}
@@ -89,28 +88,53 @@ export function DateBar({ date, go, create }: Pick<Props, 'date' | 'go' | 'creat
         </div>
         <div className="stepper row">
           <button
+            className="icon-btn"
             aria-label="Previous day"
             disabled={date === '1900-01-01'}
             onClick={() => go(offsetDate(date, -1))}
           >
-            <ChevronLeft size={16} />
+            <ChevronLeft size={17} />
           </button>
-          <button className="today" disabled={today} onClick={() => go(dayKey())}>
+          <button
+            className="today"
+            title="Jump to today (T)"
+            onClick={() => {
+              go(dayKey())
+              window.scrollTo({ top: 0 })
+            }}
+          >
             Today
           </button>
           <button
+            className="icon-btn"
             aria-label="Next day"
             disabled={date === '2100-12-31'}
             onClick={() => go(offsetDate(date, 1))}
           >
-            <ChevronRight size={16} />
+            <ChevronRight size={17} />
           </button>
         </div>
       </div>
-      <button className="btn primary new-task" onClick={() => create()} aria-label="New task">
-        <Plus size={18} />
-        <span>New task</span>
-      </button>
+      <div className="page-actions row">
+        <button
+          className="btn secondary auto"
+          title="Auto-plan (A)"
+          aria-label="Auto-plan"
+          onClick={auto}
+        >
+          <Sparkles size={16} />
+          <span>Auto-plan</span>
+        </button>
+        <button
+          aria-label="New task"
+          className="btn primary new-task"
+          title="New task (N)"
+          onClick={() => create()}
+        >
+          <Plus size={18} />
+          <span>New task</span>
+        </button>
+      </div>
     </div>
   )
 }
@@ -138,18 +162,20 @@ function Timeline({ tasks, hours, create, toggle, edit, move, settings, date }: 
   const hit = (e: DragEvent | React.MouseEvent) =>
     minuteAt(e.clientY - e.currentTarget.getBoundingClientRect().top)
   return (
-    <section className="card schedule" aria-label="Daily schedule">
+    <section className="schedule" aria-label="Daily schedule">
       <div className="card-head row">
-        <CalendarDays size={20} />
+        <CalendarDays size={17} />
         <h2>Schedule</h2>
-        <span className="muted planned">{durationLabel(total(blocks))} planned</span>
+        <span className="planned">{durationLabel(total(blocks))} planned</span>
+
         <button
-          className="icon-btn push"
+          className="hour-settings row push"
           aria-label="Planning hours"
           title="Planning hours"
           onClick={settings}
         >
-          <SlidersHorizontal size={17} />
+          <span>{timeRange(hours.start, hours.end - hours.start)}</span>
+          <SlidersHorizontal size={15} />
         </button>
       </div>
       <div
@@ -176,8 +202,11 @@ function Timeline({ tasks, hours, create, toggle, edit, move, settings, date }: 
       >
         {ticks.map(t => (
           <div className="tick" key={t} style={{ top: position(t) }}>
-            <span>{timeLabel(t)}</span>
+            {(!showNow || Math.abs(position(minute) - position(t)) > 15) && <span>{timeLabel(t)}</span>}
           </div>
+        ))}
+        {ticks.slice(0, -1).map(t => (
+          <div className="half-hour" key={t} style={{ top: position(t + 30) }} />
         ))}
         {blocks.map(t => {
           const height = position(t.start + t.duration) - position(t.start)
@@ -191,17 +220,20 @@ function Timeline({ tasks, hours, create, toggle, edit, move, settings, date }: 
               draggable={!t.locked && !t.done}
               onDragStart={e => drag(e, t)}
             >
+              <CheckTask task={t} toggle={toggle} />
               <button className="event-main row" onClick={() => edit(t)}>
-                <span className="item-icon">
-                  <TaskIcon task={t} />
-                </span>
                 <span className="item-text">
                   <strong>{t.title}</strong>
                   <small>{timeRange(t.start, t.duration)}</small>
                 </span>
-                <Lock task={t} />
+                <span className="event-tail row">
+                  <Lock task={t} />
+                  <span className="category-name row">
+                    <TaskIcon task={t} size={15} />
+                    {t.category}
+                  </span>
+                </span>
               </button>
-              <CheckTask task={t} toggle={toggle} />
             </div>
           )
         })}
@@ -215,7 +247,9 @@ function Timeline({ tasks, hours, create, toggle, edit, move, settings, date }: 
             className="now-line"
             aria-label={'Current time ' + timeLabel(minute)}
             style={{ top: position(minute) }}
-          />
+          >
+            <span>{timeLabel(minute)}</span>
+          </div>
         )}
         {target !== null && (
           <div className="drop-line" style={{ top: position(target) }}>
@@ -228,7 +262,7 @@ function Timeline({ tasks, hours, create, toggle, edit, move, settings, date }: 
 }
 
 const ranks = { high: 0, medium: 1, low: 2 }
-function Queue({ tasks, auto, move, edit, toggle, create }: Props) {
+function Queue({ tasks, move, edit, toggle, create }: Props) {
   const [sort, setSort] = useState('added')
   const [over, setOver] = useState(false)
   const queue = tasks.filter(t => t.start === null && !t.done)
@@ -237,7 +271,7 @@ function Queue({ tasks, auto, move, edit, toggle, create }: Props) {
   if (sort === 'due') queue.sort((a, b) => (a.deadline ?? 1441) - (b.deadline ?? 1441))
   return (
     <section
-      className={'card queue' + (over ? ' over' : '')}
+      className={'queue' + (over ? ' over' : '')}
       onDragOver={e => {
         if (e.dataTransfer.types.includes(transferKey)) {
           e.preventDefault()
@@ -255,7 +289,6 @@ function Queue({ tasks, auto, move, edit, toggle, create }: Props) {
       }}
     >
       <div className="card-head row">
-        <ListTodo size={20} />
         <h2>Task queue</h2>
         <span className="count">{queue.length}</span>
         <div className="sort icon-btn push" title="Sort queue">
@@ -267,6 +300,14 @@ function Queue({ tasks, auto, move, edit, toggle, create }: Props) {
             <option value="due">Deadline</option>
           </select>
         </div>
+        <button
+          className="icon-btn"
+          aria-label="Add to queue"
+          title="Add to queue"
+          onClick={() => create()}
+        >
+          <Plus size={18} />
+        </button>
       </div>
       <div className="queue-list">
         {queue.map(t => (
@@ -276,12 +317,14 @@ function Queue({ tasks, auto, move, edit, toggle, create }: Props) {
             draggable
             onDragStart={e => drag(e, t)}
           >
-            <GripVertical className="grip" size={16} />
             <CheckTask task={t} toggle={toggle} />
             <button className="queue-edit" onClick={() => edit(t)}>
               <strong>{t.title}</strong>
               <span className="queue-meta row">
-                <span className="tag">{t.category}</span>
+                <span className="tag row">
+                  <span className="dot" />
+                  {t.category}
+                </span>
                 <span className="row">
                   <Clock3 size={13} />
                   {durationLabel(t.duration)}
@@ -294,6 +337,7 @@ function Queue({ tasks, auto, move, edit, toggle, create }: Props) {
                 )}
               </span>
             </button>
+            <GripVertical className="grip" size={16} />
           </div>
         ))}
         {!queue.length && (
@@ -304,25 +348,20 @@ function Queue({ tasks, auto, move, edit, toggle, create }: Props) {
           </div>
         )}
       </div>
-      <div className="queue-footer">
-        <button className="add-queue row" onClick={() => create()}>
-          <Plus size={16} />
-          Add to queue
-        </button>
-        <button className="btn auto" onClick={auto}>
-          <Sparkles size={17} />
-          Auto-plan
-        </button>
-      </div>
     </section>
   )
 }
 
 export default function Planner(props: Props) {
   const [queue, setQueue] = useState(false)
-  const count = props.tasks.filter(t => !t.done && t.start === null).length
+  const count = props.tasks.filter(t => t.start === null && !t.done).length
+  const samples = props.sample && (
+    <div className="sample-note">
+      Sample week <span>·</span> <button onClick={props.clear}>Remove samples</button>
+    </div>
+  )
   return (
-    <>
+    <div className="planner-page">
       <DateBar {...props} />
       <div className={'planner-layout' + (queue ? ' show-queue' : '')}>
         <div className="segmented mobile-switch">
@@ -334,16 +373,13 @@ export default function Planner(props: Props) {
           </button>
         </div>
         <Timeline {...props} />
-        <aside>
-          <Summary tasks={props.tasks} />
+        <aside className="agenda-tools" aria-label="Day tools">
+          <Focus timer={props.timer} />
           <Queue {...props} />
-          {props.sample && (
-            <div className="sample-note">
-              Includes sample tasks. <button onClick={props.clear}>Remove samples</button>
-            </div>
-          )}
+          <Summary tasks={props.tasks} />
+          {samples}
         </aside>
       </div>
-    </>
+    </div>
   )
 }
