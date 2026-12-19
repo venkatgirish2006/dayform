@@ -12,19 +12,35 @@
   <a href="https://github.com/venkatgirish2006/dayform/actions/workflows/verify.yml"><img src="https://github.com/venkatgirish2006/dayform/actions/workflows/verify.yml/badge.svg" alt="Build, tests and deployment"></a>
 </p>
 
-![A Dayform schedule with fixed meetings, four queued tasks and a daily progress card](docs/planner.png)
+![The dark Dayform planner with month navigation, a color-coded timeline, a focus timer and four queued tasks](docs/planner.png)
 
 ## Try it in a minute
 
 The [demo](https://venkatgirish2006.github.io/dayform/) opens with a sample week in your browser. No account or API key is needed.
 
-1. Select **Auto-plan** below the task queue. On a phone, open the **Task queue** tab first.
+1. Select **Auto-plan** in the top toolbar. On a phone, use the sparkles button beside **+**.
 2. Compare **Fill gaps** with **Replan day**. The first keeps every scheduled block in place. The second can move flexible tasks. Both protect completed work and fixed commitments.
 3. Select **Apply plan**. Check the new time blocks, then try **Undo**.
 4. Open **Insights**, select a day in the chart and jump to its schedule. The charts use task estimates.
 5. Choose **Remove samples** to keep only the tasks you added.
 
 To see a planning conflict, add a queued task that needs 90 minutes and give it a finish time of 10 AM. With the sample blocks kept in place, there is no uninterrupted 90-minute opening before the deadline. The preview reports the longest opening it found.
+
+## Find your way around
+
+- **Planner** puts the schedule, task queue and a focus timer side by side. Use the month calendar to jump to a day, or collapse the sidebar to make more room. On a phone, switch between the schedule and queue using the tabs under the timer.
+- **Tasks** groups items by date. Filter by status and category, then search titles and notes.
+- **Insights** shows your week. Choose a bar with the mouse or arrow keys to inspect its totals, then select **Open day**.
+- **Focus timer** defaults to 25 minutes. Select its heading to choose a different duration. The countdown follows a deadline and survives a reload in the same tab when session storage is available.
+
+| Keyboard shortcut | Action |
+| --- | --- |
+| `1`, `2`, `3` | Open Planner, Tasks or Insights |
+| `N` | Create a task |
+| `T` | Jump to today |
+| `←` or `→` | Change the day in Planner |
+| `A` | Preview Auto-plan in Planner |
+| `Esc` | Close a dialog |
 
 ## Why scheduling is tricky
 
@@ -47,6 +63,7 @@ For up to **16 individually feasible tasks**, subset dynamic programming finds t
 | [Local storage](src/storage/index.ts) | An IndexedDB transaction checks a revision and saves the validated snapshot together. When a stale tab tries to overwrite newer edits, the app asks for a reload. |
 | [Portability](src/storage/calendar.ts) | Export one day as iCalendar, or back up and restore the whole planner as validated JSON. Calendar exports include notes. |
 | [Offline access](scripts/worker.js) | The build hashes the app shell, including locally served fonts and icons. A service worker caches the complete release for offline reloads. |
+| [Focus sessions](src/domain/focus.ts) | A reducer tracks running, paused and finished sessions. It saves state transitions separately from planner edits, so every tick avoids a database write. |
 | [Weekly insights](src/domain/insights.ts) | Derive daily completion, scheduled minutes, queued time and category shares directly from tasks. Calendar arithmetic keeps the same week across daylight-saving transitions. |
 
 <details>
@@ -80,7 +97,7 @@ npm run test:e2e
 ```
 
 - **Unit and property tests** cover the optimizer, drag coordinates, weekly reporting, backup validation and calendar serialization. The [scheduler tests](tests/scheduler.test.ts) compare 400 seeded small calendars with a separate exhaustive search and include a 500-task fallback case.
-- **Browser tests** run the production build at desktop and phone sizes. They exercise planning and undo, offline reloads, backup recovery, invalid files and stale writes from a second tab.
+- **Browser tests** run the production build at desktop and phone sizes. They exercise planning and undo, the focus timer under a simulated clock, keyboard navigation, offline reloads, backup recovery, invalid files and stale writes from a second tab.
 - **[GitHub Actions](.github/workflows/verify.yml)** runs lint, tests in two time zones, a type-checked production build and Chromium checks. Only verified builds from the main branch are deployed to Pages.
 
 ## Data and limits
