@@ -1,5 +1,8 @@
 .ins-page {
   --ins-open: #555963;
+  --ins-grid-line: #404249;
+  --ins-edge: #393b41;
+  --ins-bar-hover: 1.16;
   --ins-gutter: 32px;
   --ins-inset: 24px;
   width: 100%;
@@ -8,6 +11,12 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   container: insights / inline-size;
+}
+[data-theme='light'] .ins-page {
+  --ins-open: #8693a7;
+  --ins-grid-line: #c9d0dc;
+  --ins-edge: #ccd2de;
+  --ins-bar-hover: 0.92;
 }
 
 .ins-page :is(h1, h2, h3, p, dt, dd, dl, ul) {
@@ -49,7 +58,6 @@
   cursor: default;
 }
 .ins-page button:focus-visible {
-  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .ins-header,
@@ -110,7 +118,7 @@
 .ins-range button:enabled:hover,
 .ins-page .ins-this:hover,
 .ins-page .ins-link:hover {
-  background: #ffffff0b;
+  background: var(--hover);
   color: var(--ink);
 }
 
@@ -158,7 +166,7 @@
   color: var(--muted);
 }
 .ins-summary > div:first-child :is(svg, strong) {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .ins-grid {
@@ -172,6 +180,7 @@
   border-radius: 10px;
   background: var(--panel);
   border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
 }
 .ins-activity {
   display: flex;
@@ -231,10 +240,10 @@
 }
 .ins-axis div {
   height: 0;
-  border-top: 1px dotted #404249;
+  border-top: 1px dotted var(--ins-grid-line);
 }
 .ins-axis div:last-child {
-  border-top: 1px solid #393b41;
+  border-top: 1px solid var(--ins-edge);
 }
 .ins-axis span {
   position: absolute;
@@ -276,7 +285,7 @@
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
-  color: var(--accent);
+  color: var(--accent-text);
   font: 500 11px var(--mono);
   opacity: 0;
 }
@@ -284,7 +293,7 @@
   opacity: 1;
 }
 .ins-day:enabled:hover .ins-bar {
-  filter: brightness(1.16);
+  filter: brightness(var(--ins-bar-hover));
 }
 .ins-weekday {
   display: flex;
@@ -309,14 +318,14 @@
   font-weight: 500;
 }
 .ins-day:enabled:hover .ins-weekday strong {
-  background: #ffffff0c;
+  background: var(--hover);
 }
 .ins-day[aria-pressed='true'] .ins-weekday {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .ins-plot .ins-day[aria-pressed='true'] .ins-weekday strong {
   background: var(--accent);
-  color: #171510;
+  color: var(--on-accent);
   font-weight: 650;
 }
 .ins-detail {
@@ -326,7 +335,7 @@
 }
 .ins-page .ins-link {
   flex: none;
-  border: 1px solid #383a40;
+  border: 1px solid var(--ins-edge);
   border-radius: 7px;
   padding: 9px 12px;
 }
@@ -335,16 +344,16 @@
 }
 
 .ins-Work {
-  color: #91adff;
+  color: var(--work);
 }
 .ins-Personal {
-  color: #f2a077;
+  color: var(--personal);
 }
 .ins-Health {
-  color: #54d4b5;
+  color: var(--health);
 }
 .ins-Learning {
-  color: #b69afa;
+  color: var(--learning);
 }
 .ins-breakdown {
   display: flex;
@@ -414,14 +423,14 @@
   display: flex;
   justify-content: center;
   margin-bottom: 16px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .ins-empty p {
   max-width: 320px;
   margin: 7px auto 20px;
 }
 .ins-empty button {
-  color: #171510;
+  color: var(--on-accent);
   background: var(--accent);
   border-radius: 7px;
   padding: 11px 15px;

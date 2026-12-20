@@ -1,8 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <script>
+      // Apply the saved mode before the browser paints or the planner opens.
+      try {
+        if (localStorage.getItem('dayform.theme') === 'light') {
+          document.documentElement.dataset.theme = 'light'
+        }
+      } catch {
+        // Start in dark mode if preference storage is unavailable.
+      }
+    </script>
     <meta name="theme-color" content="#111215" />
     <meta
       name="description"

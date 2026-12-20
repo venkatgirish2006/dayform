@@ -1,0 +1,154 @@
+/* Shared surfaces and text. Accent fills and foregrounds need different
+   contrast against a light background. */
+:root {
+  color-scheme: dark;
+  --bg: #111215;
+  --canvas: #111215;
+  --sidebar: #16171b;
+  --aside: #141518;
+  --panel: #18191d;
+  --raised: #1c1d21;
+  --field: #131417;
+  --subtle: #292a2f;
+  --hover: #ffffff0c;
+  --raised-hover: #26272c;
+  --selected: #303034;
+  --line: #2b2c31;
+  --border: #37383f;
+  --strong-border: #494a53;
+  --ink: #f5f5f6;
+  --secondary: #c6c7d0;
+  --muted: #a0a2ad;
+  --quiet: #90929e;
+  --faint: #70727e;
+  --check: #111317;
+  --accent: #ffca62;
+  --on-accent: #281d0c;
+  --accent-hover: #ffda8b;
+  --accent-text: #ffca62;
+  --accent-soft: #ffca6216;
+  --highlight: #ffca62;
+  --success: #6bc69f;
+  --danger: #ff9d86;
+  --danger-fill: #fa9d86;
+  --on-danger: #35170c;
+  --error-bg: #3c2926;
+  --error-text: #ffb7a5;
+  --error-border: #634238;
+  --shadow-card: none;
+  --shadow-dialog: 0 24px 80px #0007;
+  --overlay: #050608a6;
+  --grid: #2a2b30;
+  --grid-half: #25262b;
+  --meter: #323338;
+  --work: #91adff;
+  --personal: #f2a077;
+  --health: #54d4b5;
+  --learning: #b69afa;
+  --event-title: #fff;
+  --event-time: #ccc;
+  --event-hover: 1.09;
+  --focus-image: url('/eclipse.svg');
+  --focus-bg: #1c1d20;
+  --focus-edge: #484038;
+  --focus-ink: #fffcf6;
+  --focus-reset: #ffffff0c;
+  --focus-control-edge: #ffffff1b;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f6f7fa;
+  --canvas: #fff;
+  --sidebar: #fafbfc;
+  --aside: #f6f7fa;
+  --panel: #fff;
+  --raised: #fff;
+  --field: #fafbfd;
+  --subtle: #e9ecf2;
+  --hover: #1527440e;
+  --raised-hover: #f1f4fa;
+  --selected: #fff;
+  --line: #e1e5ec;
+  --border: #d6dae3;
+  --strong-border: #aab2c1;
+  --ink: #171d2a;
+  --secondary: #414b5c;
+  --muted: #596376;
+  --quiet: #646e80;
+  --faint: #818b9d;
+  --check: #fff;
+  --accent: #ffbd43;
+  --on-accent: #342106;
+  --accent-hover: #ffcb64;
+  --accent-text: #895000;
+  --accent-soft: #ffefd0;
+  --highlight: #c57700;
+  --success: #138367;
+  --danger: #b33925;
+  --danger-fill: #b63726;
+  --on-danger: #fff;
+  --error-bg: #fff0ea;
+  --error-text: #992918;
+  --error-border: #ffccbe;
+  --shadow-card: 0 1px 2px #14244308, 0 3px 10px #18294d04;
+  --shadow-dialog: 0 22px 80px #14244329, 0 3px 12px #1424430c;
+  --overlay: #19243552;
+  --grid: #e1e6ee;
+  --grid-half: #e9ecf2;
+  --meter: #dfe4ec;
+  --work: #335db9;
+  --personal: #aa471c;
+  --health: #04725e;
+  --learning: #7345b3;
+  --event-title: #121c30;
+  --event-time: #34405a;
+  --event-hover: 0.982;
+  --focus-image: url('/sunrise.svg');
+  --focus-bg: #fff6e6;
+  --focus-edge: #f0d4aa;
+  --focus-ink: #312310;
+  --focus-reset: #ffffffbb;
+  --focus-control-edge: #9d591630;
+}
+
+.Work {
+  --cat: var(--work);
+  --tint: #20293e;
+  --edge-color: #343f5b;
+}
+.Personal {
+  --cat: var(--personal);
+  --tint: #34241f;
+  --edge-color: #49352d;
+}
+.Health {
+  --cat: var(--health);
+  --tint: #162e2a;
+  --edge-color: #27413c;
+}
+.Learning {
+  --cat: var(--learning);
+  --tint: #292339;
+  --edge-color: #413651;
+}
+[data-theme='light'] .Work {
+  --tint: #eaf1ff;
+  --edge-color: #d0dffc;
+  --marker: #5984ea;
+}
+[data-theme='light'] .Personal {
+  --tint: #fff0e7;
+  --edge-color: #f7dac8;
+  --marker: #e87e46;
+}
+[data-theme='light'] .Health {
+  --tint: #e3f6ef;
+  --edge-color: #bee9db;
+  --marker: #19a687;
+}
+[data-theme='light'] .Learning {
+  --tint: #f2edff;
+  --edge-color: #e3d7fa;
+  --marker: #9963df;
+}

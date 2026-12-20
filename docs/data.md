@@ -6,6 +6,11 @@ flag together. No account or server is required. Clearing site data can delete
 the planner. Two deployments on the same origin share IndexedDB, even when they
 have different URL paths.
 
+The appearance setting uses a separate `dayform.theme` key in local storage.
+Changing it leaves the planner revision untouched. Backups and restores
+exclude this preference. If preference storage is unavailable, the switch
+still works for the current page.
+
 ## Write protocol
 
 The `dayform` database contains a `planners` object store keyed by `local`.

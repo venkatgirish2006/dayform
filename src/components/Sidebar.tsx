@@ -16,6 +16,7 @@ import {
 import { dayKey, dayDate, offsetDate, dayLabel } from '../domain/day'
 import { categories, type Category, type Task } from '../domain/types'
 import { Modal } from './shared'
+import { ThemeToggle } from './ThemeToggle'
 
 const tabs = { Planner: CalendarDays, Tasks: ListChecks, Insights: ChartNoAxesColumn }
 export type Tab = keyof typeof tabs
@@ -163,6 +164,7 @@ export function Sidebar({
         ))}
       </section>
       <div className="side-bottom">
+        <ThemeToggle />
         <button
           className="side-button row help"
           title="Keyboard shortcuts"

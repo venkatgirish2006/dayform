@@ -12,7 +12,12 @@
   <a href="https://github.com/venkatgirish2006/dayform/actions/workflows/verify.yml"><img src="https://github.com/venkatgirish2006/dayform/actions/workflows/verify.yml/badge.svg" alt="Build, tests and deployment"></a>
 </p>
 
-![The dark Dayform planner with month navigation, a color-coded timeline, a focus timer and four queued tasks](docs/planner.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/planner-light.png">
+  <img src="docs/planner.png" alt="Dayform with month navigation, a color-coded timeline, a focus timer and four queued tasks">
+</picture>
+
+[Light preview](docs/planner-light.png) · [Dark preview](docs/planner.png) · [Mobile preview](docs/phone.png)
 
 ## Try it in a minute
 
@@ -31,6 +36,7 @@ To see a planning conflict, add a queued task that needs 90 minutes and give it 
 - **Planner** puts the schedule, task queue and a focus timer side by side. Use the month calendar to jump to a day, or collapse the sidebar to make more room. On a phone, switch between the schedule and queue using the tabs under the timer.
 - **Tasks** groups items by date. Filter by status and category, then search titles and notes.
 - **Insights** shows your week. Choose a bar with the mouse or arrow keys to inspect its totals, then select **Open day**.
+- **Appearance** starts in dark mode. Choose **Light** or **Dark** above Shortcuts in the sidebar. On a phone, tap the sun or moon beside Settings. The same icon appears when the sidebar is collapsed. Your choice follows you across tabs and offline reloads in this browser.
 - **Focus timer** defaults to 25 minutes. Select its heading to choose a different duration. The countdown follows a deadline and survives a reload in the same tab when session storage is available.
 
 | Keyboard shortcut | Action |
@@ -97,7 +103,7 @@ npm run test:e2e
 ```
 
 - **Unit and property tests** cover the optimizer, drag coordinates, weekly reporting, backup validation and calendar serialization. The [scheduler tests](tests/scheduler.test.ts) compare 400 seeded small calendars with a separate exhaustive search and include a 500-task fallback case.
-- **Browser tests** run the production build at desktop and phone sizes. They exercise planning and undo, the focus timer under a simulated clock, keyboard navigation, offline reloads, backup recovery, invalid files and stale writes from a second tab.
+- **Browser tests** run the production build at desktop and phone sizes. They exercise appearance changes across tabs, planning and undo, the focus timer under a simulated clock, keyboard navigation, offline reloads, backup recovery, invalid files and stale writes from a second tab.
 - **[GitHub Actions](.github/workflows/verify.yml)** runs lint, tests in two time zones, a type-checked production build and Chromium checks. Only verified builds from the main branch are deployed to Pages.
 
 ## Data and limits

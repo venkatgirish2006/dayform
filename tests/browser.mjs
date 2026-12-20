@@ -16,6 +16,28 @@ async function checkWidth(page, view, width) {
   assert.ok(content <= client, `${view} overflows by ${content - client}px at ${width}px`)
 }
 
+async function checkTheme(page, theme) {
+  const next = theme === 'dark' ? 'light' : 'dark'
+  await page.getByRole('button', { name: `Switch to ${next} mode`, exact: true }).waitFor()
+  const { active, scheme, background, chrome } = await page.evaluate(() => {
+    const root = document.documentElement
+    const style = getComputedStyle(root)
+    // Normalize the browser toolbar color to the same RGB format as computed CSS.
+    const swatch = document.createElement('div')
+    swatch.style.color = document.querySelector('meta[name="theme-color"]').content
+    return {
+      active: root.dataset.theme,
+      scheme: style.colorScheme,
+      background: style.backgroundColor,
+      chrome: swatch.style.color,
+    }
+  })
+  assert.equal(active, theme)
+  assert.equal(scheme, theme, 'Native controls should follow the active theme')
+  assert.equal(chrome, background, 'Browser toolbar should match the app background')
+  return background
+}
+
 async function smoke(browser, url, width, height) {
   const desktop = width > 600
   const context = await browser.newContext({
@@ -37,6 +59,10 @@ async function smoke(browser, url, width, height) {
     await button('Dayform').waitFor()
     await button('New task').waitFor()
     await checkWidth(page, 'Planner', width)
+    const dark = await checkTheme(page, 'dark')
+    await button('Switch to light mode').click()
+    assert.notEqual(await checkTheme(page, 'light'), dark)
+    await checkWidth(page, 'Light planner', width)
     if (!desktop) {
       await page.getByRole('button', { name: /^Task queue \(\d+\)$/ }).click()
       await checkWidth(page, 'Task queue', width)
@@ -86,11 +112,13 @@ async function smoke(browser, url, width, height) {
 
     await button('Tasks').click()
     await page.getByRole('heading', { name: 'Tasks', exact: true }).waitFor()
+    await checkTheme(page, 'light')
     if (desktop) await page.getByText(task, { exact: true }).waitFor()
     await checkWidth(page, 'Tasks', width)
     await button('Insights').click()
     await page.getByRole('heading', { name: 'Insights', exact: true }).waitFor()
     await checkWidth(page, 'Insights', width)
+    if (!desktop) await button('Switch to dark mode').click()
     await button('Planner').click()
     await page.getByRole('heading', { name: 'Schedule', exact: true }).waitFor()
 
@@ -102,9 +130,10 @@ async function smoke(browser, url, width, height) {
       await button('Tasks').click()
       await page.getByText(task, { exact: true }).waitFor()
     }
+    await checkTheme(page, desktop ? 'light' : 'dark')
     assert.deepEqual(errors, [], 'Unexpected errors in the app')
     console.log(
-      `Passed at ${width}×${height}${desktop ? ' including persistence and offline reload' : ''}`,
+      `Passed theme switching at ${width}×${height}${desktop ? ' including persistence and offline reload' : ''}`,
     )
   } finally {
     await context.close()
@@ -129,6 +158,10 @@ async function checkPlannerTools(browser, url) {
     await button('5m').click()
     await button('Set duration').click()
     await button('Start focus').click()
+    await button('Collapse sidebar').click()
+    await button('Switch to light mode').click()
+    await checkTheme(page, 'light')
+    await button('Expand sidebar').click()
     await page.keyboard.press('3')
     await page.getByRole('heading', { name: 'Insights', exact: true }).waitFor()
     await page.clock.fastForward(65_000)
@@ -239,6 +272,9 @@ async function checkDataRecovery(browser, url) {
     const [first, second] = today.filter(task => !task.done)
     const checkbox = (tab, name) => tab.getByRole('checkbox', { name, exact: true })
     await checkbox(other, 'Complete ' + second.title).waitFor()
+    // Appearance should sync immediately without writing a new planner revision.
+    await other.getByRole('button', { name: 'Switch to light mode', exact: true }).click()
+    await checkTheme(page, 'light')
     await checkbox(page, 'Complete ' + first.title).click()
     await checkbox(page, 'Reopen ' + first.title).waitFor()
     await checkbox(other, 'Complete ' + second.title).click()
